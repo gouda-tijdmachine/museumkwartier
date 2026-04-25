@@ -71,6 +71,7 @@ const LAYERS = [
   { uri: 'https://n2t.net/ark:/60537/byj2Nv',   name: 'Gebouwen',                      count:   5, shown: false },
   { uri: 'https://n2t.net/ark:/60537/b3koZj',   name: 'Archeologische rapporten Gouda',count:   4, shown: false },
   { uri: 'https://n2t.net/ark:/60537/bSie8J',   name: 'Religieuze gebouwen',           count:   4, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/bhHz8P',   name: 'Waterlopen',                    count:   4, shown: false },
   { uri: 'https://n2t.net/ark:/60537/b9MXYE',   name: 'Sluizen',                       count:   1, shown: false },
   { uri: 'https://n2t.net/ark:/60537/bqC9gu',   name: 'Bruggen',                       count:   1, shown: false },
   { uri: 'https://n2t.net/ark:/60537/bTXPm0',   name: 'Molens',                        count:   1, shown: false },
@@ -99,7 +100,7 @@ WHERE {
     _:config spatialSearch:algorithm spatialSearch:libspatialjoin ;
              spatialSearch:left ?g ;
              spatialSearch:right ?area ;
-             spatialSearch:joinType spatialSearch:within .
+             spatialSearch:joinType spatialSearch:intersects .
     {
       SELECT ?area
       WHERE {
@@ -367,7 +368,9 @@ function buildLayers(rows) {
       }).bindPopup(popup);
 
       geoLayer.addTo(group);
-      geoLayer.addTo(allFeatures);
+       if (layerDef.shown) {
+         geoLayer.addTo(allFeatures);
+       }
     }
 
     if (layerDef.shown) {
@@ -385,7 +388,7 @@ function buildLayers(rows) {
   objectsCtrl.getContainer().querySelector('.leaflet-control-layers-toggle').title = 'Objectcategorieën';
 
   if (allFeatures.getLayers().length > 0) {
-    map.fitBounds(allFeatures.getBounds(), { padding: [20, 20] });
+    map.fitBounds(allFeatures.getBounds());
   }
 }
 
