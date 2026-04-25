@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Museumkwartier · Gouda Tijdmachine</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.fullscreen@3.0.2/Control.FullScreen.css" />
+  <style>
+    html, body { height: 100%; margin: 0; font-family: sans-serif; }
+    #map { width: 100%; height: 100%; }
+    #loading {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255,255,255,0.93);
+      padding: 14px 28px; border-radius: 6px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+      z-index: 9999; font-size: 15px;
+    }
+    .leaflet-popup-content img { max-width: 100%; display: block; margin: 0 auto}
+    .layer-dot {
+      display: inline-block; width: 11px; height: 11px;
+      border-radius: 50%; margin-right: 5px; vertical-align: middle;
+      flex-shrink: 0;
+    }
+    .leaflet-control-layers-list {
+      max-height: calc(100vh - 120px);
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .ctrl-maps .leaflet-control-layers-toggle {
+      background-size: 26px 26px;
+      background-image: url("data:image/svg+xml,%3Csvg fill='none' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m12 4.75c-1.0604 0-1.9093 0.32796-3.9342 1.1379l-2.8085 1.1234c-1.0104 0.40417-1.7106 0.68531-2.1644 0.92323-0.04435 0.02325-0.08432 0.04508-0.12028 0.06549 0.03596 0.02041 0.07593 0.04224 0.12028 0.06549 0.45382 0.23792 1.154 0.51906 2.1644 0.92323l2.8085 1.1234c2.0249 0.8099 2.8738 1.1379 3.9342 1.1379s1.9093-0.328 3.9342-1.1379l2.8084-1.1234c1.0105-0.40417 1.7106-0.68531 2.1645-0.92323 0.0443-0.02325 0.0843-0.04508 0.1202-0.06549-0.0359-0.02041-0.0759-0.04224-0.1202-0.06549-0.4539-0.23792-1.154-0.51906-2.1645-0.92323l-2.8084-1.1234c-2.0249-0.80993-2.8738-1.1379-3.9342-1.1379zm-4.3756-0.3011c1.8768-0.75094 2.9964-1.1989 4.3756-1.1989s2.4988 0.44796 4.3756 1.1989c0.0382 0.0153 0.0768 0.03072 0.1156 0.04627l2.8539 1.1415c0.9545 0.38181 1.7277 0.69106 2.2584 0.96931 0.2686 0.14082 0.5288 0.30047 0.7295 0.49293 0.2062 0.19774 0.417 0.49764 0.417 0.90106s-0.2108 0.70332-0.417 0.90106c-0.2007 0.19246-0.4609 0.35211-0.7295 0.49293-0.5307 0.27824-1.3039 0.58749-2.2584 0.96931l-2.8539 1.1415c-0.0388 0.0156-0.0774 0.031-0.1156 0.0463-1.8768 0.7509-2.9964 1.1989-4.3756 1.1989s-2.4988-0.448-4.3756-1.1989c-0.03824-0.0153-0.0768-0.0307-0.11568-0.0463l-2.8538-1.1415c-0.95459-0.38181-1.7277-0.69106-2.2585-0.96931-0.26861-0.14082-0.52882-0.30047-0.72946-0.49293-0.20616-0.19774-0.41701-0.49764-0.41701-0.90106s0.21085-0.70332 0.41701-0.90106c0.20064-0.19246 0.46085-0.35211 0.72946-0.49293 0.53074-0.27825 1.3039-0.5875 2.2585-0.96932l2.8538-1.1415c0.03888-0.01555 0.07743-0.03097 0.11567-0.04627zm-5.1255 6.9912 0.00365 0.0031c0.00441 0.0039 0.01261 0.0109 0.02461 0.0209 0.02401 0.0201 0.0632 0.052 0.11757 0.094 0.10875 0.0841 0.2781 0.2082 0.50801 0.3573 0.45985 0.2982 1.1614 0.696 2.1046 1.0733l2.8085 1.1234c2.0249 0.8099 2.8738 1.1379 3.9342 1.1379s1.9093-0.328 3.9342-1.1379l2.8084-1.1234c0.9432-0.3773 1.6448-0.7751 2.1046-1.0733 0.2299-0.1491 0.3993-0.2732 0.508-0.3573 0.0544-0.042 0.0936-0.0739 0.1176-0.094 0.012-0.01 0.0202-0.017 0.0246-0.0209l0.0021-0.0017c0.0005-0.0005 0.0011-0.001 0.0016-0.0015 0.3084-0.2748 0.7812-0.2485 1.0572 0.0592 0.2766 0.3083 0.2508 0.7825-0.0575 1.0591l-0.5008-0.5583c0.5008 0.5583 0.501 0.5581 0.5008 0.5583l-0.0014 0.0012-0.0017 0.0016-0.0047 0.0041-0.0137 0.012c-0.0111 0.0096-0.0261 0.0225-0.0452 0.0383-0.038 0.0318-0.0919 0.0756-0.1617 0.1295-0.1395 0.1078-0.3425 0.256-0.609 0.4289-0.5331 0.3457-1.321 0.7905-2.3637 1.2075l-2.8085 1.1234c-0.0388 0.0156-0.0774 0.031-0.1156 0.0463-1.8768 0.7509-2.9964 1.1989-4.3756 1.1989s-2.4988-0.448-4.3756-1.1989c-0.03824-0.0153-0.0768-0.0307-0.11568-0.0463l-2.8085-1.1234c-1.0427-0.417-1.8306-0.8618-2.3637-1.2075-0.26657-0.1729-0.46957-0.3211-0.60905-0.4289-0.06975-0.0539-0.12365-0.0977-0.1617-0.1295-0.01903-0.0158-0.0341-0.0287-0.04521-0.0383l-0.0137-0.012-0.00463-0.0041-0.00176-0.0016-0.00107-0.0009c-0.00016-0.0002-0.00031-0.0003 0.5005-0.5586l-0.5005 0.5586c-0.30834-0.2766-0.33438-0.7511-0.05779-1.0594 0.27604-0.3077 0.74887-0.334 1.0572-0.0591zm19.001 4.0013c0.0005-0.0005 0.001-0.0009 0.0015-0.0014 0.3084-0.2748 0.7812-0.2485 1.0572 0.0592 0.2766 0.3083 0.2508 0.7825-0.0575 1.0591l-0.5008-0.5583c0.5008 0.5583 0.501 0.5581 0.5008 0.5583l-0.0014 0.0012-0.0017 0.0016-0.0047 0.0041-0.0137 0.012c-0.0111 0.0096-0.0261 0.0225-0.0452 0.0383-0.038 0.0318-0.0919 0.0756-0.1617 0.1295-0.1395 0.1078-0.3425 0.256-0.609 0.4289-0.5331 0.3457-1.321 0.7905-2.3637 1.2075l-2.8085 1.1234c-0.0388 0.0156-0.0774 0.031-0.1156 0.0463-1.8768 0.7509-2.9964 1.1989-4.3756 1.1989s-2.4988-0.448-4.3756-1.1989c-0.03824-0.0153-0.0768-0.0307-0.11568-0.0463l-2.8085-1.1234c-1.0427-0.417-1.8306-0.8618-2.3637-1.2075-0.26657-0.1729-0.46957-0.3211-0.60905-0.4289-0.06975-0.0539-0.12365-0.0977-0.1617-0.1295-0.01903-0.0158-0.0341-0.0287-0.04521-0.0383l-0.0137-0.012-0.00463-0.0041-0.00176-0.0016-0.00107-0.0009c-0.00016-0.0002-0.00031-0.0003 0.5005-0.5586l-0.5005 0.5586c-0.30834-0.2766-0.33438-0.7511-0.05779-1.0594 0.27603-0.3077 0.74882-0.334 1.0572-0.0592 0 0 0.00019 0.0002 0.00115 0.001 0 0l0.00255 0.0022c0.00441 0.0039 0.01261 0.0109 0.02461 0.0209 0.02401 0.0201 0.0632 0.052 0.11757 0.094 0.10875 0.0841 0.2781 0.2082 0.50801 0.3573 0.45985 0.2982 1.1614 0.696 2.1046 1.0733l2.8085 1.1234c2.0249 0.8099 2.8738 1.1379 3.9342 1.1379s1.9093-0.328 3.9342-1.1379l2.8084-1.1234c0.9432-0.3773 1.6448-0.7751 2.1046-1.0733 0.2299-0.1491 0.3993-0.2732 0.508-0.3573 0.0544-0.042 0.0936-0.0739 0.1176-0.094 0.012-0.01 0.0202-0.017 0.0246-0.0209l0.0022-0.0018z' clip-rule='evenodd' fill='%23000000' fill-rule='evenodd'/%3E%3C/svg%3E");
+    }
+    .ctrl-objects .leaflet-control-layers-toggle {
+      background-size: 26px 26px;
+      background-image: url("data:image/svg+xml,%3Csvg fill='none' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cg stroke='%23000000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5'%3E%3Ccircle cx='17' cy='7' r='3'/%3E%3Ccircle cx='7' cy='17' r='3'/%3E%3Cpath d='m14 14h6v5c0 0.5523-0.4477 1-1 1h-4c-0.5523 0-1-0.4477-1-1v-5z'/%3E%3Cpath d='m4 4h6v5c0 0.55228-0.44772 1-1 1h-4c-0.55228 0-1-0.44772-1-1v-5z'/%3E%3C/g%3E%3C/svg%3E");
+    }
+    .leaflet-control-layers label {
+      display: flex; align-items: center;
+    }
+    .leaflet-control-layers label span {
+      display: flex; align-items: center;
+    }
+  </style>
+</head>
+<body>
+<div id="map"></div>
+<div id="loading">Gegevens ophalen&hellip;</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.fullscreen@3.0.2/Control.FullScreen.js"></script>
+<script>
+'use strict';
+
+// Hardcoded category (itemsets) definitions
+const LAYERS = [
+  { uri: 'https://n2t.net/ark:/60537/bKBsqx',   name: 'Beeldbank',                     count: 208, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/b3KCns',   name: 'Gevelstenen',                   count:  38, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/bDVWYC',   name: 'Adressen BAG',                  count:  38, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/b00613f',  name: 'Panden kadastrale kaart',       count:  33, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/bXV4z2',   name: 'Verpondingen',                  count:  32, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/bWtcnV',   name: 'Percelen Gouda BRK',            count:  31, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/benieW',   name: 'Percelen Gouda 1832',           count:  30, shown: true },
+  { uri: 'https://n2t.net/ark:/60537/b00614v',  name: 'Panden Matthijs',               count:  28, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/b0D7XB',   name: 'Plaatselijke aanduidingen OAT', count:  26, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/b5PD0E',   name: 'Hofstedengelden',               count:  22, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/bBrytp',   name: 'Rijksmonumenten',               count:  16, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/btJETG',   name: 'Kelders',                       count:  16, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/btwXg1',   name: 'Gemeentelijke monumenten',      count:   6, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/byj2Nv',   name: 'Gebouwen',                      count:   5, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/b3koZj',   name: 'Archeologische rapporten Gouda',count:   4, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/bSie8J',   name: 'Religieuze gebouwen',           count:   4, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/b9MXYE',   name: 'Sluizen',                       count:   1, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/bqC9gu',   name: 'Bruggen',                       count:   1, shown: false },
+  { uri: 'https://n2t.net/ark:/60537/bTXPm0',   name: 'Molens',                        count:   1, shown: false },
+];
+
+const COLORS = [
+  '#e41a1c', '#377eb8', '#4daf4a', '#984ea3', '#ff7f00',
+  '#a65628', '#f781bf', '#4e9a9e', '#66c2a5', '#fc8d62',
+  '#8da0cb', '#e78ac3', '#a6d854', '#c19a1b', '#e5c494',
+  '#7a7a7a', '#1b9e77', '#d95f02', '#7570b3',
+];
+
+// Get all items with the "museumkwartier" (polygon) geometry, grouped by item set (layer), with optional thumbnail
+const SPARQL_QUERY = `PREFIX sdo: <https://schema.org/>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+PREFIX spatialSearch: <https://qlever.cs.uni-freiburg.de/spatialSearch/>
+PREFIX o: <http://omeka.org/s/vocabs/o#>
+
+SELECT ?s ?naam ?itemset ?itemset_naam ?g ?thumbnail
+WHERE {
+  ?s <http://omeka.org/s/vocabs/o#item_set> ?itemset ;
+     sdo:name ?naam ;
+     geo:hasGeometry/geo:asWKT ?g .
+  ?itemset sdo:name ?itemset_naam .
+  SERVICE spatialSearch: {
+    _:config spatialSearch:algorithm spatialSearch:libspatialjoin ;
+             spatialSearch:left ?g ;
+             spatialSearch:right ?area ;
+             spatialSearch:joinType spatialSearch:within .
+    {
+      SELECT ?area
+      WHERE {
+        VALUES ?area { "POLYGON((4.712813190552538 52.01053347163639, 4.712445971109787 52.01061454741941, 4.711839260726805 52.01051136003392, 4.711156711544703 52.010491705266844, 4.710993059402483 52.01051381687901, 4.710881296963635 52.01055066954217, 4.710641806022409 52.01055804007126, 4.710546009646293 52.010587522174944, 4.710282569611479 52.01050153265146, 4.710370382955745 52.01046467994783, 4.710526052067138 52.010265674824325, 4.711416159934231 52.00976692971335, 4.712817181938078 52.01053347164927, 4.712813190552538 52.01053347163639))"^^geo:wktLiteral }
+      }
+    }
+  }
+  OPTIONAL {
+    ?s o:primary_media/o:thumbnail_urls/o:square ?thumbnail .
+  }
+}`;
+
+// WKT -> GeoJSON (inline, no external library)
+function parseCoordPair(s) {
+  const p = s.trim().split(/\s+/);
+  return [parseFloat(p[0]), parseFloat(p[1])];
+}
+
+function parseRing(s) {
+  return s.trim().split(',').map(parseCoordPair);
+}
+
+// Input: "((ring1coords),(ring2coords),...)"  — outer parens wrap all rings
+function parseRings(str) {
+  str = str.trim();
+  const rings = [];
+  let depth = 0, start = -1;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === '(') {
+      depth++;
+      if (depth === 2) start = i + 1;
+    } else if (str[i] === ')') {
+      if (depth === 2) rings.push(parseRing(str.slice(start, i)));
+      depth--;
+    }
+  }
+  return rings;
+}
+
+// Input: "(((ring...)),((ring...)),...)"  — outer parens wrap all polygons
+function parseMultiPoly(str) {
+  str = str.trim();
+  const polys = [];
+  let depth = 0, start = -1;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === '(') {
+      depth++;
+      if (depth === 2) start = i;
+    } else if (str[i] === ')') {
+      if (depth === 2) polys.push(parseRings(str.slice(start, i + 1)));
+      depth--;
+    }
+  }
+  return polys;
+}
+
+function wktToGeoJSON(wkt) {
+  wkt = wkt.trim();
+  if (wkt.startsWith('MULTIPOLYGON')) {
+    return { type: 'MultiPolygon', coordinates: parseMultiPoly(wkt.replace(/^MULTIPOLYGON\s*/, '')) };
+  }
+  if (wkt.startsWith('POLYGON')) {
+    return { type: 'Polygon', coordinates: parseRings(wkt.replace(/^POLYGON\s*/, '')) };
+  }
+  if (wkt.startsWith('POINT')) {
+    const m = wkt.match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/);
+    if (m) return { type: 'Point', coordinates: [parseFloat(m[1]), parseFloat(m[2])] };
+  }
+  return null;
+}
+
+// QLever string parsers
+function parseURI(v) {
+  const m = v && v.match(/^<(.+)>$/);
+  return m ? m[1] : (v || '');
+}
+
+function parseLiteral(v) {
+  // "value"@lang  or  "value"^^<type>  or  "value"
+  const m = v && v.match(/^"([\s\S]+?)"(?:@\w+|\^\^.*)?$/);
+  return m ? m[1] : (v || '');
+}
+
+function parseWKTLiteral(v) {
+  // "WKT"^^<geosparql type>
+  const m = v && v.match(/^"([\s\S]+?)"\^\^/);
+  return m ? m[1] : parseLiteral(v);
+}
+
+
+const map = L.map('map').setView([52.0101, 4.7114], 17);
+
+L.control.fullscreen({ position: 'topleft' }).addTo(map);
+
+const MAP_PROXY = 'https://www.goudatijdmachine.nl/omeka/map-proxy/?url=';
+const MAXZOOM   = 21;
+
+const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+});
+
+const boxlb = L.tileLayer('https://api.mapbox.com/styles/v1/{id}/tiles/{z}/{x}/{y}?access_token={token}', {
+  maxZoom: MAXZOOM,
+  attribution: '&copy; <a href="https://www.mapbox.com/feedback/">Mapbox</a>',
+  id: 'goudatijdmachine/ckxeio7ei0yr414mxuznqj3hw',
+  token: 'pk.eyJ1IjoiZ291ZGF0aWpkbWFjaGluZSIsImEiOiJja3Q2N2RmcnkwZnBlMm9wZXhldWs4ZXFoIn0.HuPaUE1cVcyRIxrfAXPkIg',
+});
+
+const huc_knaw_hisgis = L.tileLayer('https://tileserver.huc.knaw.nl/{z}/{x}/{y}', {
+  minZoom: 10, maxZoom: 21,
+  attribution: 'KNAW/HUC',
+});
+
+const gisgouda_blaeu_1649 = L.tileLayer.wms(MAP_PROXY + 'https://gis.gouda.nl/geoserver/CHRASTER/wms?', {
+  layers: 'StadsplattegrondBlaeu1649', version: '1.1.1',
+  format: 'image/png', transparent: true, maxZoom: MAXZOOM,
+  attribution: "<a href='https://gis.gouda.nl'>Gemeente Gouda</a>",
+});
+
+const gisgouda_luchtfoto_1977 = L.tileLayer.wms(MAP_PROXY + 'https://gis.gouda.nl/geoserver/RASTER/wms?', {
+  layers: 'Lufo_1977_Binnenstad', version: '1.1.1',
+  format: 'image/png', transparent: true, maxZoom: MAXZOOM,
+  attribution: "<a href='https://gis.gouda.nl'>Gemeente Gouda</a>",
+});
+
+const gisgouda_luchtfoto_1987 = L.tileLayer.wms(MAP_PROXY + 'https://gis.gouda.nl/geoserver/RASTER/wms?', {
+  layers: 'Lufo_1987_Binnenstad', version: '1.1.1',
+  format: 'image/png', transparent: true, maxZoom: MAXZOOM,
+  attribution: "<a href='https://gis.gouda.nl'>Gemeente Gouda</a>",
+});
+
+const gisgouda_luchtfoto_2005 = L.tileLayer.wms(MAP_PROXY + 'https://gis.gouda.nl/geoserver/Luchtfoto/wms?', {
+  layers: 'lufo_2005', version: '1.1.1',
+  format: 'image/png', transparent: true, maxZoom: MAXZOOM,
+  attribution: "<a href='https://gis.gouda.nl'>Gemeente Gouda</a>",
+});
+
+const gisgouda_luchtfoto_2010 = L.tileLayer.wms(MAP_PROXY + 'https://gis.gouda.nl/geoserver/Luchtfoto/wms?', {
+  layers: 'lufo_2010', version: '1.1.1',
+  format: 'image/png', transparent: true, maxZoom: MAXZOOM,
+  attribution: "<a href='https://gis.gouda.nl'>Gemeente Gouda</a>",
+});
+
+const gisgouda_luchtfoto_2015 = L.tileLayer.wms(MAP_PROXY + 'https://gis.gouda.nl/geoserver/Luchtfoto/wms?', {
+  layers: 'lufo_2015', version: '1.1.1',
+  format: 'image/png', transparent: true, maxZoom: MAXZOOM,
+  attribution: "<a href='https://gis.gouda.nl'>Gemeente Gouda</a>",
+});
+
+const gisgouda_luchtfoto_2020 = L.tileLayer.wms(MAP_PROXY + 'https://gis.gouda.nl/geoserver/Luchtfoto/wms?', {
+  layers: 'lufo_2020', version: '1.1.1',
+  format: 'image/png', transparent: true, maxZoom: MAXZOOM,
+  attribution: "<a href='https://gis.gouda.nl'>Gemeente Gouda</a>",
+});
+
+const pdok_luchtfoto_2024 = L.tileLayer.wms('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0?', {
+  layers: '2024_orthoHR', maxZoom: MAXZOOM,
+  attribution: "<a href='https://www.pdok.nl/'>PDOK</a>",
+});
+
+// default active layers
+boxlb.addTo(map);
+huc_knaw_hisgis.addTo(map);
+
+const mapsCtrl = L.control.layers(
+  { 'Open Streetmap': osm, 'Mapbox Light': boxlb },
+  {
+    'Blaeu 1649':           gisgouda_blaeu_1649,
+    'Minuutplannen 1872':   huc_knaw_hisgis,
+    'Luchtfoto 1977':       gisgouda_luchtfoto_1977,
+    'Luchtfoto 1987':       gisgouda_luchtfoto_1987,
+    'Luchtfoto 2005':       gisgouda_luchtfoto_2005,
+    'Luchtfoto 2010':       gisgouda_luchtfoto_2010,
+    'Luchtfoto 2015':       gisgouda_luchtfoto_2015,
+    'Luchtfoto 2020':       gisgouda_luchtfoto_2020,
+    'Luchtfoto 2024':       pdok_luchtfoto_2024,
+  },
+  { collapsed: true }
+).addTo(map);
+mapsCtrl.getContainer().classList.add('ctrl-maps');
+mapsCtrl.getContainer().querySelector('.leaflet-control-layers-toggle').title = 'Kaartlagen';
+
+L.Control.Logo = L.Control.extend({
+  onAdd: function () {
+    const a = L.DomUtil.create('a');
+    a.href = 'https://www.goudatijdmachine.nl/';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.style.cssText = 'display:block;background:rgba(255,255,255,0.85);border: 2px solid rgba(0, 0, 0, 0.2);background-clip: padding-box;border-radius:4px;padding:4px;line-height:0;';
+    const img = L.DomUtil.create('img', '', a);
+    img.src = 'https://www.goudatijdmachine.nl/wp-content/gtm-logo/gtm-logo-2025.svg';
+    img.alt = 'Gouda Tijdmachine';
+    img.style.cssText = 'height:40px;width:auto;display:block;';
+    L.DomEvent.disableClickPropagation(a);
+    return a;
+  },
+});
+new L.Control.Logo({ position: 'bottomleft' }).addTo(map);
+
+
+async function fetchSPARQL() {
+  const url = 'https://sparql.goudatijdmachine.nl/?query=' + encodeURIComponent(SPARQL_QUERY);
+  const resp = await fetch(url, { headers: { Accept: 'application/sparql-results+json' } });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+  const data = await resp.json();
+  // standard SPARQL JSON: { head, results: { bindings } }
+  if (data.results && Array.isArray(data.results.bindings)) return data.results.bindings;
+  // QLever native JSON fallback: { status, res }
+  if (data.status === 'OK') return data.res;
+  throw new Error('Onverwacht antwoordformaat van endpoint');
+}
+
+
+function buildLayers(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    // Standard SPARQL JSON binding: { s, naam, itemset, itemset_naam, g, thumbnail } each with .type/.value
+    // QLever native row: array of strings [s, naam, itemset, itemset_naam, g, thumbnail] 
+    // (URIs in angle brackets, literals in quotes)
+    const isBinding = !Array.isArray(row);
+    const itemsetUri  = isBinding ? row.itemset.value      : parseURI(row[2]);
+    const subjectUri  = isBinding ? row.s.value            : parseURI(row[0]);
+    const naam        = isBinding ? row.naam.value         : parseLiteral(row[1]);
+    const wkt         = isBinding ? row.g.value            : parseWKTLiteral(row[4]);
+    const thumbnail   = isBinding ? row.thumbnail?.value   : (row[5] ? parseURI(row[5]) : undefined);
+    if (!groups.has(itemsetUri)) groups.set(itemsetUri, []);
+    groups.get(itemsetUri).push({ subjectUri, naam, wkt, thumbnail });
+  }
+
+  const overlays = {};
+  const allFeatures = L.featureGroup();
+
+  LAYERS.forEach((layerDef, idx) => {
+    const color = COLORS[idx % COLORS.length];
+    const items = groups.get(layerDef.uri) || [];
+    const group = L.layerGroup();
+
+    for (const item of items) {
+      const geom = wktToGeoJSON(item.wkt);
+      if (!geom) continue;
+
+      if (item.thumbnail) {
+        item.naam = '<img src="' + item.thumbnail + '" alt="' + item.naam + '"><br>' + item.naam;
+      }
+      const popup =
+        '<strong>' + item.naam + '</strong><br>' +
+        '<a href="' + item.subjectUri + '" target="_blank" rel="noopener">bekijk record</a>';
+
+      const geoLayer = L.geoJSON(geom, {
+        style: {
+          color,
+          fillColor: color,
+          weight: 2,
+          opacity: 0.9,
+          fillOpacity: 0.3,
+        },
+        pointToLayer: (_f, latlng) => L.circleMarker(latlng, {
+          radius: 6,
+          color: '#fff',
+          weight: 1.5,
+          fillColor: color,
+          fillOpacity: 0.85,
+        }),
+      }).bindPopup(popup);
+
+      geoLayer.addTo(group);
+      geoLayer.addTo(allFeatures);
+    }
+
+    if (layerDef.shown) {
+      group.addTo(map);
+    }
+
+    const label =
+      '<span class="layer-dot" style="background:' + color + '"></span>' +
+      layerDef.name + ' (' + layerDef.count + ')';
+    overlays[label] = group;
+  });
+
+  const objectsCtrl = L.control.layers(null, overlays, { collapsed: true }).addTo(map);
+  objectsCtrl.getContainer().classList.add('ctrl-objects');
+  objectsCtrl.getContainer().querySelector('.leaflet-control-layers-toggle').title = 'Objectcategorieën';
+
+  if (allFeatures.getLayers().length > 0) {
+    map.fitBounds(allFeatures.getBounds(), { padding: [20, 20] });
+  }
+}
+
+(async () => {
+  const loading = document.getElementById('loading');
+  try {
+    const rows = await fetchSPARQL();
+    buildLayers(rows);
+    loading.remove();
+  } catch (err) {
+    loading.textContent = 'Fout bij laden: ' + err.message;
+    loading.style.color = '#c00';
+    console.error(err);
+  }
+})();
+</script>
+</body>
+</html>
